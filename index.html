@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Letter Tiles</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Poppins:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg-top:#fff8ff;
+      --bg-bottom:#fff0f6;
+      --panel:#fff;
+      --accent1:#ff6b8a; /* pink */
+      --accent2:#6bd3ff; /* cyan */
+      --accent3:#ffd166; /* yellow */
+      --accent4:#8a63ff; /* purple */
+      --text:#2b1b2f;
+    }
+
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      min-height:100vh;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      background: linear-gradient(180deg, var(--bg-top), var(--bg-bottom));
+      font-family: 'Poppins', sans-serif;
+      color:var(--text);
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      user-select:none;
+    }
+
+    /* Header / HUD */
+    #hud{
+      width:400px;
+      margin-top:18px;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      visibility:hidden; /* shown after Play */
+      gap:12px;
+    }
+    #score{
+      font-weight:700;
+      font-size:16px;
+      color:var(--text);
+    }
+    #progress-container{
+      width:160px;
+      height:12px;
+      background: rgba(255,255,255,0.7);
+      border-radius:8px;
+      overflow:hidden;
+      box-shadow: 0 6px 18px rgba(136,65,140,0.08) inset;
+    }
+    #progress-bar{
+      height:100%;
+      width:0%;
+      background: linear-gradient(90deg,var(--accent3), #ffd49a);
+      transition: width 220ms linear;
+    }
+
+    /* canvas wrapper */
+    #canvas-wrap{
+      width:400px;
+      height:800px;
+      margin-top:12px;
+      position:relative;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+    }
+
+    canvas{
+      width:400px;
+      height:800px;
+      border-radius:18px;
+      background: linear-gradient(180deg, #fff6fb, #fff0f7);
+      box-shadow: 0 18px 40px rgba(138,99,255,0.12);
+      display:none; /* shown on Play */
+      transition: box-shadow 120ms ease;
+    }
+
+    /* red-glow class for short red border flash */
+    .canvas-redflash{
+      box-shadow: 0 0 30px rgba(255,0,0,0.85), 0 18px 40px rgba(138,99,255,0.08) !important;
+    }
+
+    /* Start Screen */
+    #start-screen{
+      width:100%;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      justify-content:center;
+      padding:28px 0;
+      text-align:center;
+    }
+    #title{
+      font-family: 'Fredoka One', sans-serif;
+      font-size:46px;
+      color:var(--accent4);
+      margin:0 0 8px 0;
+      text-shadow: 0 6px 20px rgba(138,99,255,0.08);
+    }
+    #subtitle{
+      margin:0 0 18px 0;
+      color: rgba(43,27,47,0.76);
+    }
+    .play-btn{
+      background: linear-gradient(180deg,var(--accent1), #ff5a82);
+      border:none;
+      color:white;
+      padding:12px 28px;
+      border-radius:14px;
+      font-weight:700;
+      font-size:18px;
+      cursor:pointer;
+      box-shadow: 0 10px 24px rgba(255,107,138,0.16);
+    }
+
+    /* Game Over overlay (DOM) */
+    #overlay{
+      position:absolute;
+      inset:0;
+      display:none;
+      align-items:center;
+      justify-content:center;
+      z-index:30;
+    }
+    #gameover-box{
+      width:320px;
+      padding:28px;
+      border-radius:14px;
+      background: linear-gradient(180deg,#ff2b2b,#ff6b6b); /* strong red */
+      color:white;
+      text-align:center;
+      box-shadow: 0 18px 48px rgba(255,43,43,0.28);
+    }
+    #gameover-box h2{
+      margin:0 0 8px 0;
+      font-size:34px;
+      letter-spacing:1px;
+    }
+    #gameover-box p{
+      margin:6px 0 14px 0;
+      font-size:16px;
+      opacity:0.95;
+    }
+
+    #restart-btn{
+      width:64px;
+      height:64px;
+      border-radius:999px;
+      border:none;
+      background:white;
+      color:#ff3b3b;
+      font-size:30px;
+      cursor:pointer;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.18);
+    }
+
+    /* small hint below canvas */
+    #hint{
+      margin-top:12px;
+      font-size:13px;
+      color:rgba(43,27,47,0.6);
+      display:none;
+      width:400px;
+      text-align:center;
+    }
+
+  </style>
+</head>
+<body>
+
+  <!-- Start Screen -->
+  <div id="start-screen">
+    <div id="title">Letter Tiles</div>
+    <div id="subtitle">Tippe die Buchstaben — die unteren zuerst. Farbig, kontrastreich & schnell!</div>
+    <button class="play-btn" id="playBtn">Play</button>
+  </div>
+
+  <!-- HUD -->
+  <div id="hud">
+    <div id="score">Punkte: 0 | Level: 1</div>
+    <div id="progress-container"><div id="progress-bar"></div></div>
+  </div>
+
+  <!-- Canvas area -->
+  <div id="canvas-wrap">
+    <canvas id="game" width="400" height="800"></canvas>
+
+    <!-- overlay for game over -->
+    <div id="overlay">
+      <div id="gameover-box">
+        <h2>GAME OVER</h2>
+        <p id="finalText">Deine Punkte: 0</p>
+        <button id="restart-btn">🔄</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="hint">Tipp: Falsche Eingabe zieht 1 Punkt ab — du siehst den roten Blitz.</div>
+
+  <script src="game.js"></script>
+</body>
+</html>
